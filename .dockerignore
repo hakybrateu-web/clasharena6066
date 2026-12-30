@@ -1,0 +1,9 @@
+node_modules
+data
+.git
+.gitignore
+dist
+*.log
+*.zip
+.env
+public/uploads

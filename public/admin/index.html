@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<title>ADMIN — SAICIC VS VUČIĆ</title>
+<style>
+  :root {
+    --bg: #04060c; --card: #0a0f1e; --card2: #0d1428; --line: #1c2745;
+    --txt: #e6edf9; --dim: #8fa3c8; --red: #ff3b4e; --blue: #2f7bff;
+    --gold: #ffd23b; --ok: #43e97b; --warn: #ff9a3b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--txt);
+    font-family: system-ui, 'Segoe UI', Roboto, Arial, sans-serif; }
+  body { padding-bottom: 90px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 10px; color: var(--gold); letter-spacing: 1px; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > * { flex: 1; }
+  input, select {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--card2); color: var(--txt); font-size: 15px; outline: none;
+  }
+  input:focus { border-color: #3d55a0; }
+  label { font-size: 12px; color: var(--dim); display: block; margin: 8px 0 4px; }
+  button {
+    padding: 12px 14px; border-radius: 10px; border: none; font-size: 15px;
+    font-weight: 700; cursor: pointer; color: #fff; letter-spacing: .5px;
+  }
+  button:active { transform: scale(.97); }
+  .b-red { background: var(--red); } .b-blue { background: var(--blue); }
+  .b-gold { background: #b8860b; } .b-ok { background: #1d8a43; }
+  .b-dark { background: #1c2745; color: var(--txt); }
+  .b-warn { background: #9a5b16; }
+  button:disabled { opacity: .45; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .grid3 > button { min-width: 0; padding-left: 8px; padding-right: 8px; overflow-wrap: anywhere; }
+  /* Long Serbian connection labels must wrap instead of forcing page overflow. */
+  .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .actions button { min-width: 0; padding-left: 8px; padding-right: 8px; overflow-wrap: anywhere; }
+  .stat { background: var(--card2); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 20px; }
+  .stat span { font-size: 11px; color: var(--dim); text-transform: uppercase; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    margin-right: 6px; background: #666; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.err { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .dot.mid { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .pill { font-size: 12px; padding: 4px 10px; border-radius: 20px;
+    background: var(--card2); border: 1px solid var(--line); color: var(--dim); }
+  .cfgRow { display: grid; grid-template-columns: 1fr 90px 130px; gap: 6px; margin-bottom: 6px; }
+  .cfgRow input, .cfgRow select { padding: 8px; font-size: 13px; }
+  .legend { font-size: 12px; color: var(--dim); line-height: 1.6; }
+  .switch { display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .switch:last-child { border-bottom: none; }
+  .toggle { position: relative; width: 52px; height: 28px; background: #1c2745;
+    border-radius: 14px; cursor: pointer; transition: background .2s; flex: none; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px;
+    height: 22px; border-radius: 50%; background: #8fa3c8; transition: all .2s; }
+  .toggle.on { background: #1d8a43; }
+  .toggle.on::after { left: 27px; background: #fff; }
+  details summary { cursor: pointer; color: var(--dim); font-size: 14px; padding: 4px 0; }
+  #saveMsg { color: var(--ok); font-size: 13px; margin-left: 8px; opacity: 0; transition: opacity .3s; }
+  .toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: #1d8a43; color: #fff; padding: 10px 18px; border-radius: 20px;
+    font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 99; }
+  .toast.show { opacity: 1; }
+  .toast.err { background: var(--red); }
+  .portraitPrev { width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+    border: 2px solid var(--line); }
+  .player-line { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+  .player-line > span:last-child { min-width: 0; }
+  .player-avatar { position: relative; width: 30px; height: 30px; flex: none;
+    border-radius: 50%; overflow: hidden; border: 2px solid var(--red); background: #7a1220; }
+  .player-avatar.blue { border-color: var(--blue); background: #122a5a; }
+  .player-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .player-avatar-fallback { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; color: #fff; font-size: 11px; font-weight: 700; }
+  #loginBox { max-width: 340px; margin: 18vh auto; }
+  footer { text-align: center; color: #556; font-size: 11px; padding: 12px; }
+</style>
+</head>
+<body>
+<div id="loginBox" class="card" style="margin-top:18vh">
+  <h1>🔐 ADMIN PANEL</h1>
+  <p style="color:var(--dim);font-size:13px">SAICIC VS VUČIĆ — Battle Arena</p>
+  <label>Admin PIN</label>
+  <input type="password" id="pin" placeholder="PIN (default 1234)" autocomplete="off">
+  <div style="height:10px"></div>
+  <button class="b-blue" style="width:100%" onclick="login()">ULAZ</button>
+</div>
+
+<div id="panel" class="wrap" style="display:none">
+  <div class="card">
+    <h1>⚙ ADMIN PANEL</h1>
+    <div style="color:var(--dim);font-size:12px">SAICIC VS VUČIĆ — TikTok LIVE Battle Arena</div>
+  </div>
+
+  <div class="card" id="liveCard">
+    <h2>🔴 TIKTOK LIVE VEZA</h2>
+    <div class="row" style="margin-bottom:8px">
+      <div class="stat"><b id="stState">—</b><span>Status</span></div>
+      <div class="stat"><b id="stViewers">0</b><span>Gledaoci</span></div>
+      <div class="stat"><b id="stLikes">0</b><span>Lajkovi</span></div>
+      <div class="stat"><b id="stDia">0</b><span>Diamonds</span></div>
+    </div>
+    <label>TikTok korisničko ime (bez @)</label>
+    <input id="ttUser" placeholder="npr. moj_kanal" autocomplete="off">
+    <div style="height:10px"></div>
+    <div class="actions">
+      <button class="b-red" id="btnConnect" onclick="connectTiktok()">KONEKCIJA</button>
+      <button class="b-dark" onclick="admin('disconnectTiktok')">DISKONEKCIJA</button>
+      <button class="b-dark" onclick="diagnose()">DIJAGNOSTIKA</button>
+    </div>
+    <div style="height:8px"></div>
+    <div class="legend" id="ttMsg" style="color:var(--warn)">—</div>
+    <div id="diagResults" class="legend" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card" id="pipelineCard">
+    <h2>🩺 TOK DOGAĐAJA (TIKTOK → SERVER → IGRAČ)</h2>
+    <div class="grid3" style="margin-bottom:8px">
+      <div class="stat"><b id="dgRaw">0</b><span>WebSocket poruke</span></div>
+      <div class="stat"><b id="dgDecoded">0</b><span>Dekodirane poruke</span></div>
+      <div class="stat"><b id="dgNormalized">0</b><span>Viewer događaji</span></div>
+    </div>
+    <div class="grid3" style="margin-bottom:8px">
+      <div class="stat"><b id="dgJoins">0</b><span>Join događaji</span></div>
+      <div class="stat"><b id="dgCreated">0</b><span>Kreirani igrači</span></div>
+      <div class="stat"><b id="dgDuplicates">0</b><span>Ignorisani duplikati</span></div>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <div class="stat"><b id="dgTeams">0 / 0</b><span>Crveni / plavi (real)</span></div>
+      <div class="stat"><b id="dgPlayers">0</b><span>Aktivni: real + SIM</span></div>
+      <div class="stat"><b id="dgIgnored">0</b><span>Ignorisani događaji</span></div>
+    </div>
+    <div class="legend" id="dgConnection" style="margin-bottom:6px">TikTok veza: —</div>
+    <div class="legend" id="dgBrowser" style="margin-bottom:6px">Browser Socket.IO: —</div>
+    <div class="legend" id="dgLastEvent" style="margin-bottom:6px">Poslednji događaj: —</div>
+    <div class="legend" id="dgLastJoin" style="margin-bottom:6px">Poslednji join: —</div>
+    <div class="legend" id="dgLastRaw" style="margin-bottom:6px">Poslednja sirova poruka: —</div>
+    <div class="legend" id="dgRoomStats" style="margin-bottom:6px">Room stats: —</div>
+    <div class="legend" id="pipelineResults" style="max-height:180px;overflow:auto">Nema zabeleženih događaja.</div>
+    <div style="color:var(--dim);font-size:11px;margin-top:6px">Sirove poruke ne sadrže tekst komentara. Room-user contributor liste nisu automatski snapshot gledaoca.</div>
+  </div>
+
+  <div class="card">
+    <h2>⚔ MEČ</h2>
+    <div class="grid3" style="margin-bottom:10px">
+      <div class="stat"><b id="mPhase">—</b><span>Faza</span></div>
+      <div class="stat"><b id="mTime">0</b><span>Sekundi</span></div>
+      <div class="stat"><b id="mNo">0</b><span>Meč br.</span></div>
+    </div>
+    <div class="grid3">
+      <button class="b-ok" onclick="admin('startMatch')">START</button>
+      <button class="b-warn" onclick="admin('pauseMatch')">PAUZA</button>
+      <button class="b-dark" onclick="admin('restartMatch')">RESTART</button>
+    </div>
+    <div style="height:8px"></div>
+    <div class="grid2">
+      <button class="b-dark" onclick="admin('resetScores')">RESET REZULTATA</button>
+      <button class="b-red" onclick="admin('resetAll')">RESET SVEGA</button>
+    </div>
+    <div style="height:10px"></div>
+    <div class="row">
+      <div class="stat" style="border:1px solid #3a0d14"><b id="cRed" style="color:var(--red)">0</b><span>Crveni</span></div>
+      <div class="stat"><b id="cBlue" style="color:var(--blue)">0</b><span>Plavi</span></div>
+      <div class="stat"><b id="cAll">0</b><span>Ukupno</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔊 ZVUK I MUZIKA</h2>
+    <div class="switch"><span>Muzika i ambijent</span><div class="toggle on" id="tgAudioMusic" onclick="tg('tgAudioMusic')"></div></div>
+    <div class="switch"><span>Zvučni efekti</span><div class="toggle on" id="tgAudioSfx" onclick="tg('tgAudioSfx')"></div></div>
+    <label>Glasnoća muzike: <b id="audioMusicVal">40%</b></label>
+    <input type="range" id="audioMusicVol" min="0" max="100" value="40" oninput="audioVolLabel(this)">
+    <label>Glasnoća efekata: <b id="audioSfxVal">90%</b></label>
+    <input type="range" id="audioSfxVol" min="0" max="100" value="90" oninput="audioVolLabel(this)">
+    <div style="height:10px"></div>
+    <button class="b-ok" style="width:100%" onclick="audioSettings()">SAČUVAJ ZVUK ZA SVE IGRAČE</button>
+    <div class="legend" style="margin-top:6px">Promena se prenosi svim povezanim igračima. Prvi dodir na telefonu otključava zvuk.</div>
+  </div>
+
+  <div class="card">
+    <h2>🤖 SIMULATOR (TEST BEZ LIVE-A)</h2>
+    <div class="grid2">
+      <button class="b-ok" onclick="admin('simStart')">POKRENI SIM</button>
+      <button class="b-dark" onclick="admin('simStop')">ZAUSTAVI SIM</button>
+    </div>
+    <label>Gledaoca: <b id="simVVal">60</b></label>
+    <input type="range" id="simV" min="1" max="300" value="60" oninput="simVal(this)">
+    <label>Interval dolaska (ms): <b id="simJVal">700</b></label>
+    <input type="range" id="simJ" min="100" max="3000" step="100" value="700" oninput="simVal(this)">
+    <label>Šansa lajka: <b id="simLVal">0.25</b></label>
+    <input type="range" id="simL" min="0" max="100" value="25" oninput="simVal(this)">
+    <label>Šansa poklona: <b id="simGVal">0.06</b></label>
+    <input type="range" id="simG" min="0" max="100" value="6" oninput="simVal(this)">
+    <div style="height:8px"></div>
+    <div class="legend">Simulirani igrači imaju oznaku [SIM] u igri. Simulacija NE koristi TikTok — služi samo za testiranje.</div>
+  </div>
+
+  <div class="card">
+    <h2>📣 OGLAŠAVANJE</h2>
+    <input id="annText" placeholder="Tekst za prikaz u igri...">
+    <div style="height:8px"></div>
+    <button class="b-gold" style="width:100%" onclick="announce()">POŠALJI PORUKU</button>
+  </div>
+
+  <div class="card">
+    <h2>🖼 PORTRETI TIMOVA</h2>
+    <div class="row">
+      <div style="text-align:center">
+        <img id="prevRed" class="portraitPrev" src="/assets/portraits/saicic-improved.jpg">
+        <div style="font-size:12px;color:var(--red);margin-top:4px" id="nameRed">SAICIC</div>
+      </div>
+      <div>
+        <label>Novi portret (crveni)</label>
+        <input type="file" id="fileRed" accept="image/*" onchange="uploadPortrait('red', this)">
+      </div>
+      <div style="text-align:center">
+        <img id="prevBlue" class="portraitPrev" src="/assets/portraits/vucic-improved.jpg">
+        <div style="font-size:12px;color:var(--blue);margin-top:4px" id="nameBlue">VUCIC</div>
+      </div>
+      <div>
+        <label>Novi portret (plavi)</label>
+        <input type="file" id="fileBlue" accept="image/*" onchange="uploadPortrait('blue', this)">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚙ PODEŠAVANJA</h2>
+    <details open>
+      <summary>Osnovno</summary>
+      <div class="grid2">
+        <div><label>Ime crvenog tima</label><input id="cfgRedName"></div>
+        <div><label>Ime plavog tima</label><input id="cfgBlueName"></div>
+        <div><label>Trajanje meča (s)</label><input id="cfgDur" type="number"></div>
+        <div><label>Respawn (s)</label><input id="cfgRespawn" type="number"></div>
+        <div><label>Lajk prag (upgrade)</label><input id="cfgLikeTh" type="number"></div>
+        <div><label>Max lajk tier</label><input id="cfgLikeMax" type="number"></div>
+        <div><label>Max igrača po timu</label><input id="cfgMaxTeam" type="number"></div>
+        <div><label>Kvalitet (auto/low/high)</label>
+          <select id="cfgQuality"><option value="auto">auto</option><option value="low">low</option><option value="high">high</option></select>
+        </div>
+      </div>
+      <div class="switch"><span>Automatsko pridruživanje (MEMBER)</span><div class="toggle" id="tgJoin" onclick="tg('tgJoin')"></div></div>
+      <div class="switch"><span>Automatski respawn</span><div class="toggle" id="tgRespawn" onclick="tg('tgRespawn')"></div></div>
+      <div class="switch"><span>Prebacivanje tima komentrom</span><div class="toggle" id="tgSwitch" onclick="tg('tgSwitch')"></div></div>
+      <div class="switch"><span>Zadrži napredak između mečeva</span><div class="toggle" id="tgKeep" onclick="tg('tgKeep')"></div></div>
+      <div class="switch"><span>Brojevi štete u igri</span><div class="toggle" id="tgDmgNum" onclick="tg('tgDmgNum')"></div></div>
+    </details>
+    <details>
+      <summary>Pražnivci nivoa (štestedamage → nivo)</summary>
+      <label>Razvoj nivoa (CSV reda po šteti)</label>
+      <input id="cfgThresholds" placeholder="0, 300, 1200, ...">
+    </details>
+    <details>
+      <summary>Oruzja (steta / brzina paljbe po tieru)</summary>
+      <div id="weaponRows"></div>
+      <div class="legend">Nivo 0 je pocetno oruzje. Damage = steta po metku, CD = cooldown u ms (manje = brze).</div>
+    </details>
+    <details>
+      <summary>Mapa poklona (ime → tier → poseban napad)</summary>
+      <div id="giftByName"></div>
+      <button class="b-dark" onclick="addGiftRow()">+ DODAJ POKLON</button>
+      <div style="height:6px"></div>
+      <div class="legend">Pokloni bez imena u listi koriste tabelu "po diamond vrednosti".</div>
+    </details>
+    <details>
+      <summary>Pokloni po diamond vrednosti</summary>
+      <div id="giftByDia"></div>
+      <button class="b-dark" onclick="addDiaRow()">+ DODAJ NIVO</button>
+    </details>
+    <div style="height:10px"></div>
+    <div class="row">
+      <button class="b-ok" style="flex:2" onclick="saveCfg()">SAČUVAJ PODEŠAVANJA</button>
+      <span id="saveMsg">SAČUVANO ✓</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>👥 IGRAČI (<span id="plCount">0</span>)</h2>
+    <div class="legend" id="plList" style="max-height:220px;overflow:auto"></div>
+  </div>
+
+  <footer>SAICIC VS VUČIĆ — open source · v1.0</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/vendor/socket.io.min.js?v=26"></script>
+<script>
+let TOKEN = sessionStorage.getItem('adminToken') || '';
+const SP = ['','missile','bulletstorm','thunder','tornado','firelotus','meteor','dragonpalm','healshield','combo'];
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function safeAvatarUrl(value) {
+  const src = String(value || '');
+  if (/^\/avatars\/[a-zA-Z0-9_.-]+$/.test(src)) return src;
+  if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[a-z0-9+/=]+$/i.test(src)) return src;
+  return '';
+}
+
+function playerAvatarHtml(player) {
+  const team = player.team === 'blue' ? 'blue' : 'red';
+  const name = String(player.name || player.user || '?').trim();
+  const words = name.split(/\s+/).filter(Boolean);
+  const initials = escapeHtml((words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)) || '?');
+  const src = safeAvatarUrl(player.avatar);
+  const image = src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+  return `<span class="player-avatar ${team}"><span class="player-avatar-fallback">${initials}</span>${image}</span>`;
+}
+
+function toast(msg, err) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  setTimeout(() => t.className = 'toast', 2200);
+}
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': TOKEN },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 401) { showLogin(); throw new Error('unauthorized'); }
+  return res.json();
+}
+
+async function login() {
+  const pin = document.getElementById('pin').value;
+  try {
+    const r = await fetch('/api/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    if (!r.ok) { toast('Pogrešan PIN!', true); return; }
+    const j = await r.json();
+    TOKEN = j.token;
+    sessionStorage.setItem('adminToken', TOKEN);
+    showPanel();
+  } catch (e) { toast('Greška: ' + e.message, true); }
+}
+
+function showLogin() {
+  document.getElementById('loginBox').style.display = 'block';
+  document.getElementById('panel').style.display = 'none';
+}
+
+async function showPanel() {
+  document.getElementById('loginBox').style.display = 'none';
+  document.getElementById('panel').style.display = 'block';
+  getSocket();
+  await Promise.all([refreshState(), loadCfg(), refreshPipeline()]);
+}
+
+document.getElementById('pin').addEventListener('keyup', (e) => { if (e.key === 'Enter') login(); });
+if (TOKEN) showPanel();
+
+// ---------------- admin commands ----------------
+// Commands go over Socket.IO when connected, plain HTTP otherwise —
+// so the panel works even when a proxy blocks socket.io.
+async function adminRaw(cmd, args) {
+  const sock = getSocket();
+  if (sock && sock.connected) {
+    return new Promise((resolve) => {
+      sock.emit('admin', { cmd, args: args || {}, token: TOKEN }, (resp) => resolve(resp));
+    });
+  }
+  try {
+    const r = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cmd, args: args || {}, token: TOKEN }),
+    });
+    return await r.json();
+  } catch (e) {
+    return { error: 'mreža nedostupna' };
+  }
+}
+
+async function admin(cmd, args) {
+  if ((cmd === 'resetScores' || cmd === 'resetAll')
+    && !window.confirm(cmd === 'resetAll' ? ' Obrisi sve igrače i rezultate?' : 'Obrisati rezultate meča?')) return { cancelled: true };
+  const resp = await adminRaw(cmd, args);
+  if (resp?.error) toast(resp.error, true);
+  else toast(cmd + ' ✓');
+  refreshState();
+  return resp;
+}
+
+function audioVolLabel(input) {
+  const isMusic = input.id === 'audioMusicVol';
+  document.getElementById(isMusic ? 'audioMusicVal' : 'audioSfxVal').textContent = `${input.value}%`;
+}
+
+async function audioSettings() {
+  const resp = await adminRaw('audio', {
+    music: document.getElementById('tgAudioMusic').classList.contains('on'),
+    sfx: document.getElementById('tgAudioSfx').classList.contains('on'),
+    musicVolume: Number(document.getElementById('audioMusicVol').value) / 100,
+    sfxVolume: Number(document.getElementById('audioSfxVol').value) / 100,
+  });
+  if (resp?.error) toast(resp.error, true);
+  else { toast('Zvuk sačuvan za sve igrače ✓'); loadCfg(); }
+  return resp;
+}
+
+// ---------------- tiktok connect with honest feedback ----------------
+async function connectTiktok() {
+  const username = document.getElementById('ttUser').value.trim();
+  if (!username) { toast('Unesi TikTok korisničko ime!', true); return; }
+  const btn = document.getElementById('btnConnect');
+  btn.disabled = true;
+  btn.textContent = 'SPOJ...';
+  const msg = document.getElementById('ttMsg');
+  msg.style.color = 'var(--warn)';
+  msg.textContent = 'Povezujem se na @' + username + '...';
+  try {
+    const resp = await adminRaw('connectTiktok', { username });
+    if (resp && resp.ok) {
+      toast('POVEZANO ✓  @' + username);
+      msg.style.color = 'var(--ok)';
+      msg.textContent = 'Povezano na @' + username + ' — sačekajte stvarne događaje; panel ispod pokazuje gdje zastane.';
+    } else {
+      const err = resp?.error || 'nepoznata greška';
+      toast(friendlyTikTokError(err), true);
+      msg.style.color = 'var(--red)';
+      msg.textContent = friendlyTikTokError(err);
+      if (/NIJE LIVE/.test(friendlyTikTokError(err))) {
+        msg.style.color = 'var(--warn)';
+      }
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'KONEKCIJA';
+    refreshState();
+    refreshPipeline();
+  }
+}
+
+async function diagnose() {
+  const out = document.getElementById('diagResults');
+  out.textContent = 'Proveravam mrežu...';
+  const r = await adminRaw('diagnose');
+  if (!r || r.error) { out.textContent = 'Dijagnostika neuspešna: ' + (r?.error || '?'); return; }
+  out.innerHTML = r.results
+    .map((x) => `${x.ok ? '✅' : '❌'} ${escapeHtml(x.name)} <span style="color:var(--dim)">(${x.ms}ms${x.error ? ' — ' + escapeHtml(x.error) : ''})</span>`)
+    .join('<br>') + `<br><span style="color:${r.ok ? 'var(--ok)' : 'var(--red)'}">${escapeHtml(r.hint)}</span>`;
+}
+
+function friendlyTikTokError(err) {
+  const m = String(err || '');
+  if (/NIJE LIVE|UserOffline|not.*live|FetchIsLive/i.test(m)) {
+    return 'Kanal trenutno NIJE LIVE. Pokreni LIVE strim — server automatski pokušava svakih 15s.';
+  }
+  if (/SignError|euler|403|quota/i.test(m)) {
+    return 'TikTok potpisivanje blokirano. Proveri uslove Euler Stream-a i, ako je potrebno, podesi API_KEY → restart.';
+  }
+  if (/ENOTFOUND|TLS|network|socket|ETIMEDOUT|Room ID|fetchRoomId/i.test(m)) {
+    return 'Server ne može da priđe TikTok servisima. Klikni 🩺 DIJAGNOSTIKA za detalje (firewall/VPN/internet).';
+  }
+  if (/EnterRoom/i.test(m)) return 'Ne mogu da uđem u sobu. Proveri da je kanal zaista LIVE i pokušaj ponovo.';
+  return m.slice(0, 160);
+}
+
+let _sock = null;
+let browserLastEvent = '';
+let browserLastSnapshot = '';
+let browserSnapshots = 0;
+let browserServerSockets = 0;
+
+function renderBrowserSocket() {
+  const node = document.getElementById('dgBrowser');
+  if (!node) return;
+  const connected = !!_sock?.connected;
+  const transport = _sock?.io?.engine?.transport?.name || 'polling/websocket';
+  node.textContent = `Browser Socket.IO: ${connected ? `POVEZAN (${transport})` : 'NIJE POVEZAN'}`
+    + ` · server klijenti: ${browserServerSockets} · snapshoti: ${browserSnapshots}`
+    + (browserLastSnapshot ? ` · poslednji snapshot: ${browserLastSnapshot}` : '')
+    + (browserLastEvent ? ` · poslednji događaj: ${browserLastEvent}` : '');
+}
+
+function getSocket() {
+  if (_sock) return _sock;
+  _sock = io({ transports: ['polling', 'websocket'], upgrade: true, reconnectionDelayMax: 3000 });
+  _sock.on('connect', () => { renderBrowserSocket(); refreshPipeline(); });
+  _sock.on('disconnect', renderBrowserSocket);
+  _sock.on('e', (events) => {
+    if (!Array.isArray(events) || !events.length) return;
+    const last = events[events.length - 1];
+    browserLastEvent = new Date().toLocaleTimeString() + ' · ' + String(last?.t || 'event');
+    renderBrowserSocket();
+  });
+  _sock.on('s', () => {
+    browserSnapshots++;
+    browserLastSnapshot = new Date().toLocaleTimeString();
+    renderBrowserSocket();
+  });
+  renderBrowserSocket();
+  return _sock;
+}
+
+async function announce() {
+  const text = document.getElementById('annText').value.trim();
+  if (!text) return;
+  await admin('announce', { text });
+  document.getElementById('annText').value = '';
+}
+
+// ---------------- TikTok → game pipeline diagnostics ----------------
+function diagTime(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleTimeString();
+}
+
+function diagIdentity(record) {
+  if (!record) return '—';
+  const identity = record.handle || record.userId || 'nepoznat identitet';
+  return `${record.kind || record.event || 'event'} · ${identity}${record.userId && record.handle ? ` (${record.userId})` : ''}`;
+}
+
+async function refreshPipeline() {
+  if (!TOKEN || !document.getElementById('pipelineCard')) return;
+  try {
+    const j = await api('/api/admin/tiktok/diagnostics');
+    browserServerSockets = Number(j.browserSockets) || 0;
+    const t = j.tiktok || {};
+    const g = j.game || {};
+    const set = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
+    set('dgRaw', Number(t.rawMessages) || 0);
+    set('dgDecoded', Number(t.decodedMessages) || 0);
+    set('dgNormalized', Number(t.viewerEvents) || 0);
+    set('dgJoins', Number(t.joinSignals) || 0);
+    set('dgCreated', Number(g.createdPlayers) || 0);
+    set('dgDuplicates', Number(g.duplicateJoins) || 0);
+    set('dgIgnored', (Number(g.ignoredEvents) || 0) + (Number(t.missingIdentity) || 0));
+    const realTeams = g.realTeams || g.teams || {};
+    set('dgTeams', `${realTeams.red || 0} / ${realTeams.blue || 0}`);
+    set('dgPlayers', `${Number(g.activeRealPlayers) || 0} + ${Number(g.simPlayers) || 0} SIM`);
+    const playersNode = document.getElementById('dgPlayers');
+    if (playersNode) playersNode.title = `Realno aktivno: ${g.activeRealPlayers || 0}; SIM aktivno: ${g.simPlayers || 0}`;
+    set('dgConnection', `TikTok veza: ${t.state || 'idle'} · @${t.username || '—'} · soba ${t.roomId || '—'} · connected ${diagTime(t.connectedAt)} · poslednji raw ${diagTime(t.lastSocketDataAt)} · decoded ${diagTime(t.lastDecodedAt)}`);
+    const joinsNode = document.getElementById('dgJoins');
+    if (joinsNode) joinsNode.title = `Realni join događaji; SIM join događaji: ${g.simJoinSignals || 0}`;
+    const createdNode = document.getElementById('dgCreated');
+    if (createdNode) createdNode.title = `Realno kreirani igrači; SIM kreirani: ${g.simCreatedPlayers || 0}`;
+    const duplicates = document.getElementById('dgDuplicates');
+    if (duplicates) duplicates.title = `TikTok dedupe: ${t.stats?.duplicatesIgnored || 0}; igra duplicate joins: ${g.duplicateJoins || 0}`;
+    set('dgLastEvent', `Poslednji viewer događaj: ${diagTime(t.lastViewerEvent?.at || g.lastEvent?.at)} · ${diagIdentity(t.lastViewerEvent || g.lastEvent)}`);
+    set('dgLastJoin', `Poslednji join: ${diagTime(t.lastJoin?.at || g.lastJoin?.at)} · ${diagIdentity(t.lastJoin || g.lastJoin)}${g.lastJoin?.outcome ? ` · ${g.lastJoin.outcome}` : ''}${g.lastJoin?.team ? ` · ${g.lastJoin.team}` : ''}`);
+    const raw = t.lastRawEvent;
+    set('dgLastRaw', `Poslednja sirova poruka: ${raw ? `${diagTime(raw.at)} · ${raw.event || 'unknown'}${raw.dataType ? ` · ${raw.dataType}` : ''}${raw.userId ? ` · ${raw.userId}` : ' · bez identiteta'}` : '—'}`);
+    set('dgRoomStats', `Room stats: 👀 ${t.roomStats?.viewerCount || 0} ·❤ ${t.roomStats?.roomLikes || 0} ·💠 ${t.roomStats?.diamondsTotal || 0} · contributor zapisa: ${t.roomStats?.contributorsReported || 0} (nije snapshot gledaoca)`);
+
+    const stream = [
+      ...(t.recentRaw || []).map((x) => ({ ...x, stream: 'raw' })),
+      ...(t.recentEvents || []).filter((x) => x.kind !== 'tiktokStatus').map((x) => ({ ...x, stream: 'game' })),
+    ].sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-10).reverse();
+    const out = document.getElementById('pipelineResults');
+    if (out) {
+      out.innerHTML = stream.length ? stream.map((x) => {
+        const kind = x.stream === 'raw' ? `RAW ${x.event || '?'}` : `GAME ${x.kind || '?'}`;
+        const detail = x.dataType || x.method || (x.outcome ? x.outcome : '') || (x.aliasOnly ? 'alias' : '');
+        return `<div>${escapeHtml(diagTime(x.at))} · <b>${escapeHtml(kind)}</b> · ${escapeHtml(diagIdentity(x))}${detail ? ` · ${escapeHtml(detail)}` : ''}</div>`;
+      }).join('') : 'Nema zabeleženih događaja. CONNECTED samo znači da je konekcija uspostavljena.';
+    }
+    renderBrowserSocket();
+  } catch (e) {
+    const out = document.getElementById('pipelineResults');
+    if (out && e.message !== 'unauthorized') out.textContent = 'Dijagnostika nije dostupna: ' + e.message;
+  }
+}
+
+// ---------------- state polling ----------------
+async function refreshState() {
+  try {
+    const j = await api('/api/state');
+    const s = j.tiktok;
+    const st = document.getElementById('stState');
+    st.textContent = s.state === 'waiting' ? 'ČEKAM LIVE' : s.state;
+    st.parentElement.querySelector('b').style.color =
+      s.state === 'connected' ? 'var(--ok)'
+        : s.state === 'waiting' ? 'var(--warn)'
+          : s.state === 'error' || s.state === 'disconnected' ? 'var(--red)' : 'var(--gold)';
+    document.getElementById('stViewers').textContent = s.viewerCount || 0;
+    document.getElementById('stLikes').textContent = s.roomLikes || 0;
+    document.getElementById('stDia').textContent = s.diamondsTotal || 0;
+    const msgEl = document.getElementById('ttMsg');
+    if (s.state === 'connected') {
+      msgEl.style.color = 'var(--ok)';
+      msgEl.textContent = `Povezano na @${s.username} — proverite tok događaja i kreirane igrače ispod.`;
+    } else if (s.state === 'waiting') {
+      msgEl.style.color = 'var(--warn)';
+      msgEl.textContent = '@' + s.username + ' nije LIVE — čekam početak strima (provera na 15s).';
+    } else if (s.message && (s.state === 'connecting' || s.state === 'disconnected')) {
+      msgEl.style.color = 'var(--warn)';
+      msgEl.textContent = s.message;
+    } else if (s.lastError) {
+      msgEl.style.color = 'var(--red)';
+      msgEl.textContent = friendlyTikTokError(s.lastError);
+    } else {
+      msgEl.style.color = 'var(--dim)';
+      msgEl.textContent = '—';
+    }
+    document.getElementById('ttUser').value = s.username || '';
+
+    const m = j.match;
+    document.getElementById('mPhase').textContent = m.phase;
+    document.getElementById('mPhase').style.color =
+      m.phase === 'fighting' ? 'var(--ok)' : m.phase === 'paused' ? 'var(--warn)' : 'var(--gold)';
+    document.getElementById('mTime').textContent = m.remainingSec;
+    document.getElementById('mNo').textContent = m.number;
+    document.getElementById('cRed').textContent = j.counts.red;
+    document.getElementById('cBlue').textContent = j.counts.blue;
+    document.getElementById('cAll').textContent = j.counts.red + j.counts.blue;
+
+    document.getElementById('plCount').textContent = (j.players || []).length;
+    document.getElementById('plList').innerHTML = (j.players || [])
+      .sort((a, b) => b.dmg - a.dmg).slice(0, 60)
+      .map((p) => `<div class="player-line">${playerAvatarHtml(p)}<span>${p.team === 'red' ? '🔴' : '🔵'} ${p.sim ? '[SIM] ' : ''}<b>${escapeHtml(p.name)}</b> — šteta: <b>${p.dmg}</b>, nivo: ${p.level}, oružje: T${p.tier}, lajkovi: ${p.likes}, 💠${p.diamonds}</span></div>`)
+      .join('') || 'Nema igrača još.';
+  } catch (e) { /* silent */ }
+}
+setInterval(refreshState, 3000);
+setInterval(refreshPipeline, 2000);
+
+// ---------------- simulator sliders ----------------
+function simVal(el) {
+  const labels = { simV: 'simVVal', simJ: 'simJVal', simL: 'simLVal', simG: 'simGVal' };
+  const out = document.getElementById(labels[el.id]);
+  let v = Number(el.value);
+  if (el.id === 'simL' || el.id === 'simG') v = v / 100;
+  out.textContent = v;
+  adminRaw('simParams', {
+    viewers: Number(document.getElementById('simV').value),
+    joinIntervalMs: Number(document.getElementById('simJ').value),
+    likeChance: Number(document.getElementById('simL').value) / 100,
+    giftChance: Number(document.getElementById('simG').value) / 100,
+  }).then(() => refreshState());
+}
+
+// ---------------- portraits ----------------
+async function uploadPortrait(team, input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      await api(`/api/portrait/${team}`, { image: reader.result });
+      document.getElementById(team === 'red' ? 'prevRed' : 'prevBlue').src = reader.result;
+      toast('Portret poslat ✓');
+    } catch (e) { toast('Greška: ' + e.message, true); }
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---------------- config ----------------
+let CFG = null;
+const toggles = [
+  ['tgJoin', 'autoJoin'],
+  ['tgRespawn', 'autoRespawn'],
+  ['tgSwitch', 'teamSwitch.enabled'],
+  ['tgKeep', 'match.keepProgressBetweenMatches'],
+  ['tgDmgNum', 'showDamageNumbers'],
+];
+
+function tg(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('on');
+}
+
+function setPath(obj, path, val) {
+  const parts = path.split('.');
+  let o = obj;
+  for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+  o[parts[parts.length - 1]] = val;
+}
+
+function getPath(obj, path) {
+  return path.split('.').reduce((o, k) => (o || {})[k], obj);
+}
+
+async function loadCfg() {
+  const j = await api('/api/config');
+  CFG = j.config;
+  document.getElementById('cfgRedName').value = CFG.teams.red.name;
+  document.getElementById('cfgBlueName').value = CFG.teams.blue.name;
+  document.getElementById('cfgDur').value = CFG.match.durationSec;
+  document.getElementById('cfgRespawn').value = CFG.combat.respawnDelaySec;
+  document.getElementById('cfgLikeTh').value = CFG.likes.threshold;
+  document.getElementById('cfgLikeMax').value = CFG.likes.maxTier;
+  document.getElementById('cfgMaxTeam').value = CFG.combat.maxPlayersPerTeam;
+  document.getElementById('cfgQuality').value = CFG.perf.quality;
+  const audio = CFG.audio || { music: true, sfx: true, musicVolume: 0.4, sfxVolume: 0.9 };
+  document.getElementById('tgAudioMusic').classList.toggle('on', audio.music !== false);
+  document.getElementById('tgAudioSfx').classList.toggle('on', audio.sfx !== false);
+  document.getElementById('audioMusicVol').value = Math.round((audio.musicVolume ?? 0.4) * 100);
+  document.getElementById('audioSfxVol').value = Math.round((audio.sfxVolume ?? 0.9) * 100);
+  audioVolLabel(document.getElementById('audioMusicVol'));
+  audioVolLabel(document.getElementById('audioSfxVol'));
+  document.getElementById('cfgThresholds').value = (CFG.progression.damageThresholds || []).join(', ');
+  for (const [id, path] of toggles) {
+    document.getElementById(id).classList.toggle('on', !!getPath(CFG, path));
+  }
+  document.getElementById('nameRed').textContent = CFG.teams.red.name;
+  document.getElementById('nameBlue').textContent = CFG.teams.blue.name;
+  buildGiftEditor(CFG.gifts.byName);
+  buildDiaEditor(CFG.gifts.byDiamonds);
+  buildWeaponEditor(CFG.weapons);
+}
+
+function buildWeaponEditor(weapons) {
+  const wrap = document.getElementById('weaponRows');
+  wrap.innerHTML = '';
+  (weapons || []).forEach((w) => {
+    const div = document.createElement('div');
+    div.className = 'cfgRow';
+    div.style.gridTemplateColumns = '1fr 70px 70px';
+    div.innerHTML = `
+      <div style="font-size:13px;color:var(--dim);padding:8px 0">${w.name}</div>
+      <input class="w-dmg" type="number" min="1" value="${w.damage}">
+      <input class="w-cd" type="number" min="100" value="${w.cooldownMs}">`;
+    div.dataset.id = w.id;
+    wrap.appendChild(div);
+  });
+}
+
+function buildGiftEditor(byName) {
+  const wrap = document.getElementById('giftByName');
+  wrap.innerHTML = '';
+  Object.entries(byName || {}).forEach(([name, v]) => {
+    wrap.appendChild(giftRow(name, v.tier, v.special, true));
+  });
+}
+
+function buildDiaEditor(byDia) {
+  const wrap = document.getElementById('giftByDia');
+  wrap.innerHTML = '';
+  (byDia || []).forEach((v) => {
+    wrap.appendChild(diaRow(v.minDiamonds, v.tier, v.special));
+  });
+}
+
+function giftRow(name, tier, special, hasDelete) {
+  const div = document.createElement('div');
+  div.className = 'cfgRow';
+  div.innerHTML = `
+    <input class="g-name" placeholder="ime poklona" value="${name || ''}">
+    <input class="g-tier" type="number" min="0" max="8" value="${tier || 0}">
+    <select class="g-spec">${SP.map((s) => `<option value="${s}" ${s === special ? 'selected' : ''}>${s || '—'}</option>`).join('')}</select>`;
+  return div;
+}
+
+function diaRow(min, tier, special) {
+  const div = document.createElement('div');
+  div.className = 'cfgRow';
+  div.innerHTML = `
+    <input class="d-min" type="number" min="0" value="${min || 0}" placeholder="min diamonds">
+    <input class="g-tier" type="number" min="0" max="8" value="${tier || 0}">
+    <select class="g-spec">${SP.map((s) => `<option value="${s}" ${s === special ? 'selected' : ''}>${s || '—'}</option>`).join('')}</select>`;
+  return div;
+}
+
+function addGiftRow() {
+  document.getElementById('giftByName').appendChild(giftRow('', 1, '', true));
+}
+
+function addDiaRow() {
+  document.getElementById('giftByDia').appendChild(diaRow(0, 1, ''));
+}
+
+async function saveCfg() {
+  const patch = {
+    teams: {
+      red: { name: document.getElementById('cfgRedName').value },
+      blue: { name: document.getElementById('cfgBlueName').value },
+    },
+    match: { durationSec: Number(document.getElementById('cfgDur').value) || 300 },
+    combat: {
+      respawnDelaySec: Number(document.getElementById('cfgRespawn').value) || 5,
+      maxPlayersPerTeam: Number(document.getElementById('cfgMaxTeam').value) || 90,
+    },
+    likes: {
+      threshold: Number(document.getElementById('cfgLikeTh').value) || 100,
+      maxTier: Number(document.getElementById('cfgLikeMax').value) || 4,
+    },
+    perf: { quality: document.getElementById('cfgQuality').value },
+    autoJoin: document.getElementById('tgJoin').classList.contains('on'),
+    autoRespawn: document.getElementById('tgRespawn').classList.contains('on'),
+    showDamageNumbers: document.getElementById('tgDmgNum').classList.contains('on'),
+    teamSwitch: { enabled: document.getElementById('tgSwitch').classList.contains('on') },
+    progression: {
+      damageThresholds: document.getElementById('cfgThresholds').value
+        .split(',').map((x) => Number(x.trim())).filter((x) => !isNaN(x) && x >= 0),
+    },
+  };
+
+  const byName = {};
+  document.querySelectorAll('#giftByName .cfgRow').forEach((row) => {
+    const name = row.querySelector('.g-name').value.trim();
+    if (!name) return;
+    byName[name] = {
+      tier: Number(row.querySelector('.g-tier').value) || 0,
+      special: row.querySelector('.g-spec').value || null,
+    };
+  });
+  patch.gifts = { byName };
+
+  const byDia = [];
+  document.querySelectorAll('#giftByDia .cfgRow').forEach((row) => {
+    byDia.push({
+      minDiamonds: Number(row.querySelector('.d-min').value) || 0,
+      tier: Number(row.querySelector('.g-tier').value) || 0,
+      special: row.querySelector('.g-spec').value || null,
+    });
+  });
+  patch.gifts.byDiamonds = byDia.sort((a, b) => a.minDiamonds - b.minDiamonds);
+
+  // weapon levels (damage + cooldown per tier)
+  const weapons = [];
+  document.querySelectorAll('#weaponRows .cfgRow').forEach((row) => {
+    const base = (CFG.weapons || []).find((w) => String(w.id) === row.dataset.id);
+    if (!base) return;
+    weapons.push({
+      ...base,
+      damage: Math.max(1, Number(row.querySelector('.w-dmg').value) || 1),
+      cooldownMs: Math.max(100, Number(row.querySelector('.w-cd').value) || 500),
+    });
+  });
+  if (weapons.length) patch.weapons = weapons;
+  // keepProgress must come from match section
+  patch.match.keepProgressBetweenMatches = document.getElementById('tgKeep').classList.contains('on');
+
+  try {
+    await api('/api/config', { config: patch });
+    document.getElementById('saveMsg').style.opacity = 1;
+    setTimeout(() => (document.getElementById('saveMsg').style.opacity = 0), 1500);
+    toast('Podešavanja sačuvana ✓');
+  } catch (e) {
+    toast('Greška: ' + e.message, true);
+  }
+}
+</script>
+</body>
+</html>

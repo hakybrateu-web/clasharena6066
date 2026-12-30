@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#04060c">
+<title>CLASHARENA — SAICIC VS VUČIĆ v3.0</title>
+<style>
+  @font-face {
+    font-family: 'Russo One';
+    src: url('fonts/russo-one-latin-400-normal.woff2') format('woff2');
+    font-weight: 400; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: 'Russo One';
+    src: url('fonts/russo-one-latin-ext-400-normal.woff2') format('woff2');
+    unicode-range: U+0100-024F, U+1E00-1EFF;
+    font-weight: 400; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: 'Russo One';
+    src: url('fonts/russo-one-cyrillic-400-normal.woff2') format('woff2');
+    unicode-range: U+0400-04FF;
+    font-weight: 400; font-style: normal; font-display: swap;
+  }
+  :root {
+    --bottom-h: clamp(218px, 31vh, 310px);
+    --pad-x: max(8px, env(safe-area-inset-left));
+    --pad-b: max(6px, env(safe-area-inset-bottom));
+    --panel-bg: rgba(6, 10, 22, 0.90);
+    --line: #2a3550;
+    --font: 'Russo One', Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #04060c; overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    font-family: var(--font);
+  }
+  #game { position: fixed; inset: 0; }
+  #game canvas { display: block; margin: 0 auto; }
+
+  /* ---------- status chip: always complete, never clipped ---------- */
+  #netChip {
+    position: fixed; top: auto; bottom: calc(var(--bottom-h) + 8px); left: 50%;
+    transform: translateX(-50%); z-index: 12;
+    max-width: 94vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding: 3px 10px; border-radius: 12px;
+    background: rgba(4, 6, 12, 0.85); border: 1px solid var(--line);
+    color: #8fa3c8; font-size: clamp(9px, 2.4vw, 12px); letter-spacing: .5px;
+    pointer-events: none;
+  }
+  #sndHint {
+    position: fixed; bottom: calc(var(--bottom-h) + 48px); left: 50%;
+    transform: translateX(-50%); z-index: 11;
+    padding: 8px 16px; border-radius: 22px; white-space: nowrap;
+    background: rgba(10, 16, 32, 0.88); border: 1px solid #ffd23b;
+    color: #ffd23b; font-size: clamp(11px, 3vw, 14px); letter-spacing: 1px;
+    pointer-events: none; animation: pulse 1.4s infinite ease-in-out;
+  }
+  @keyframes pulse { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+
+  /* ---------- bottom dock: strict two-column grid, ZERO overlap ---------- */
+  #bottomDock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 14;
+    height: var(--bottom-h);
+    padding: 6px var(--pad-x) calc(4px + var(--pad-b));
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    background: linear-gradient(180deg, rgba(4,6,12,0) 0%, rgba(4,6,12,.82) 14%, rgba(4,6,12,.96) 100%);
+  }
+  .dockCol {
+    min-width: 0; min-height: 0;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .card {
+    min-width: 0; min-height: 0;
+    background: var(--panel-bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 5px 7px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .cardTitle {
+    font-size: clamp(11px, 2.9vw, 15px); line-height: 1.15;
+    color: #ffd23b; letter-spacing: .3px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; flex: none; margin-bottom: 3px;
+  }
+  .cardTitle.gold { color: #ff9a3b; }
+  .rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; }
+  .row {
+    display: flex; align-items: center; gap: 5px; min-width: 0;
+    font-size: clamp(10px, 2.6vw, 14px); line-height: 1.2;
+    white-space: nowrap;
+  }
+  .row .rank { color: #8fa3c8; flex: none; width: 1.3em; }
+  .row .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .row .dot.red { background: #ff3b4e; } .row .dot.blue { background: #2f7bff; }
+  .row .avatar, .feed-avatar {
+    position: relative; flex: none; overflow: hidden; border-radius: 50%;
+    border: 2px solid #ff3b4e; background: #7a1220;
+  }
+  .row .avatar { width: clamp(18px, 4.8vw, 26px); height: clamp(18px, 4.8vw, 26px); }
+  .row .avatar.red, .feed-avatar.red { border-color: #ff3b4e; background: #7a1220; }
+  .row .avatar.blue, .feed-avatar.blue { border-color: #2f7bff; background: #122a5a; }
+  .avatar-img, .feed-avatar .avatar-img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; border-radius: 50%; display: block;
+  }
+  .avatar-fallback {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #fff; font: 700 clamp(9px, 2.4vw, 12px)/1 Arial, sans-serif;
+    text-shadow: 0 1px 2px #000;
+  }
+  .row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+  .row .val { flex: none; color: #ffd23b; }
+  .row .ico { flex: none; width: 1.2em; text-align: center; }
+  .row .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #e4ecff; }
+  .row .dia { flex: none; color: #ffd23b; font-size: .9em; }
+
+  /* live viewer notification strip (left column, under leaderboard) */
+  #liveFeed {
+    flex: none; height: clamp(25px, 3.8vh, 34px); gap: 6px;
+    border-radius: 8px; background: rgba(6,10,22,.88); border: 1px solid var(--line);
+    padding: 2px 7px; display: flex; align-items: center;
+    font-size: clamp(9px, 2.3vw, 12px); color: #c6d4f0;
+    white-space: nowrap; overflow: hidden;
+  }
+  .feed-avatar { width: clamp(18px, 3.8vw, 24px); height: clamp(18px, 3.8vw, 24px); }
+  .feed-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* control strips (bottom of each column) */
+  .ctrlRow {
+    flex: none; display: flex; gap: 4px; align-items: center;
+  }
+  .ctrl {
+    height: clamp(28px, 4.4vh, 38px); min-width: 0;
+    border-radius: 8px; border: 1px solid var(--line);
+    background: rgba(12, 20, 38, .92); color: #c6d4f0;
+    font-family: var(--font); font-size: clamp(10px, 2.6vw, 13px);
+    letter-spacing: .3px; padding: 0 7px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; text-decoration: none; white-space: nowrap;
+    flex: 1; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ctrl:active { opacity: .75; transform: scale(.97); }
+  .ctrl.icon { flex: none; width: clamp(34px, 9vw, 44px); padding: 0; font-size: clamp(9px, 2.4vw, 12px); }
+  .ctrl.demo { color: #ffd23b; border-color: #6a5422; }
+  .ctrl.demo.active { background: #1d8a43; border-color: #43e97b; color: #fff; }
+  .ctrl.admin { color: #c6d4f0; }
+  .ctrl.tt { color: #ff8fa3; border-color: #fe2c55; flex: 1.15; }
+  #ttBtn.live { background: #1d8a43; border-color: #43e97b; color: #fff; }
+
+  /* ---------- TikTok username dialog ---------- */
+  #ttBackdrop { position: fixed; inset: 0; z-index: 25; background: rgba(2, 4, 10, .68); }
+  #ttBackdrop[hidden], #ttBox[hidden] { display: none !important; }
+  #ttBox {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 30; width: min(400px, 92vw);
+    background: rgba(6, 10, 20, .98); border: 2px solid #fe2c55;
+    border-radius: 16px; padding: 18px 16px 14px;
+    box-shadow: 0 12px 50px rgba(254, 44, 85, .25);
+    color: #c6d4f0;
+  }
+  #ttBox h3 { margin: 0 0 5px; font-size: 16px; color: #ff8fa3; letter-spacing: 1px; }
+  #ttHint { margin: 0 0 12px; font-size: 12px; color: #8fa3c8; line-height: 1.4; }
+  #ttBox input {
+    width: 100%; box-sizing: border-box; margin-bottom: 11px;
+    padding: 12px; border-radius: 10px; border: 1px solid #3a4870;
+    background: #0a1224; color: #fff; font-size: 16px; outline: none;
+    font-family: var(--font);
+  }
+  #ttBox input:focus { border-color: #fe2c55; }
+  #ttRow { display: flex; gap: 8px; }
+  #ttBox button {
+    padding: 11px 12px; border-radius: 10px; border: none;
+    font-family: var(--font); font-size: 13px; cursor: pointer;
+  }
+  #ttGo { background: #fe2c55; color: #fff; flex: 1; }
+  #ttClose { background: #1a2440; color: #c6d4f0; }
+  #ttMsg2 { margin-top: 10px; font-size: 12px; line-height: 1.4; }
+
+  /* ---------- loading ---------- */
+  #loading {
+    position: fixed; inset: 0; background: #04060c; z-index: 40;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #c6d4f0; transition: opacity .4s; gap: 14px;
+  }
+  #loading h1 { font-size: clamp(26px, 8vw, 36px); margin: 0; color: #fff; text-align: center; }
+  #loading h1 .r { color: #ff3b4e; } #loading h1 .b { color: #2f7bff; }
+  #loading .bar { width: 200px; height: 7px; background: #0a1224; border-radius: 4px; overflow: hidden; }
+  #loading .bar div { width: 40%; height: 100%; background: #ffd23b; border-radius: 4px; animation: slide 1s infinite ease-in-out; }
+  @keyframes slide { 0% { margin-left: -40%; } 100% { margin-left: 100%; } }
+  #loading p { font-size: 12px; opacity: .65; margin: 0; }
+
+  /* narrow/short phone tuning: never clip or overflow */
+  @media (max-height: 620px) {
+    :root { --bottom-h: 218px; }
+  }
+  @media (max-width: 340px) {
+    .row { font-size: 9px; gap: 3px; }
+    .ctrl { font-size: 9px; padding: 0 4px; }
+  }
+</style>
+</head>
+<body>
+<div id="loading">
+  <h1><span class="r">SAICIC</span> VS <span class="b">VUČIĆ</span></h1>
+  <div class="bar"><div></div></div>
+  <p>CLASHARENA — UCITAVANJE ARENE... v3.0</p>
+</div>
+<div id="game"></div>
+<div id="netChip">POVEZIVANJE SA SERVEROM</div>
+<div id="sndHint">DODIRNI ZA ZVUK</div>
+
+<div id="bottomDock">
+  <!-- LEFT: leaderboard + live notifications + operator controls -->
+  <div class="dockCol">
+    <div class="card" id="lbCard">
+      <div class="cardTitle">👑 TOP IGRAČI - ŠTETA</div>
+      <div class="rows" id="lbRows"></div>
+    </div>
+    <div id="liveFeed">👀 Čekam gledaoce...</div>
+    <div class="ctrlRow">
+      <button id="demoBtn" class="ctrl demo" type="button">DEMO</button>
+      <a id="adminBtn" class="ctrl admin" href="/admin/">ADMIN</a>
+      <button id="ttBtn" class="ctrl tt" type="button">TIKTOK</button>
+    </div>
+  </div>
+  <!-- RIGHT: special attacks + audio/fullscreen controls -->
+  <div class="dockCol">
+    <div class="card" id="spCard">
+      <div class="cardTitle gold">🔥 POSEBNI NAPADI</div>
+      <div class="rows" id="spRows"></div>
+    </div>
+    <div class="ctrlRow">
+      <button id="musBtn" class="ctrl icon" type="button" aria-label="Muzika">MUZ</button>
+      <button id="sndBtn" class="ctrl icon" type="button" aria-label="Zvuk">SFX</button>
+      <button id="fsBtn" class="ctrl icon" type="button" aria-label="Fullscreen">FULL</button>
+    </div>
+  </div>
+</div>
+
+<div id="ttBackdrop" hidden></div>
+<div id="ttBox" hidden>
+  <h3>📡 POVEZI TIKTOK LIVE</h3>
+  <p id="ttHint">Ukucaj svoje TikTok korisničko ime. Čim pokreneš LIVE, gledaoci automatski ulaze u arenu i borba počinje — API ključ je opcionalan.</p>
+  <input id="ttUser2" type="text" placeholder="TikTok username (bez @)" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <div id="ttRow">
+    <button id="ttGo" type="button">SPOJI SE</button>
+    <button id="ttClose" type="button">✕ ZATVORI</button>
+  </div>
+  <div id="ttMsg2">Unesi korisničko ime i pritisni SPOJI SE ili ENTER.</div>
+</div>
+
+<script src="vendor/socket.io.min.js?v=30"></script>
+<script src="vendor/phaser.min.js?v=30"></script>
+<script src="js/game.js?v=30" type="module"></script>
+<script>
+  // Clean LIVE capture: ?stream=1 hides operator controls and the connect box.
+  const STREAM_VIEW = /[?&#]stream=1/.test(location.href);
+  window.SVV_ADMIN_VIEW = !STREAM_VIEW;
+  if (STREAM_VIEW) {
+    for (const id of ['demoBtn', 'adminBtn', 'ttBtn', 'netChip', 'ttBox', 'ttBackdrop']) {
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'none';
+    }
+    const soundHint = document.getElementById('sndHint');
+    if (soundHint) soundHint.style.display = 'none';
+  }
+  const fsBtn = document.getElementById('fsBtn');
+  fsBtn?.addEventListener('click', () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) Promise.resolve(req.call(el)).catch(() => {});
+      try { screen.orientation?.lock?.('portrait')?.catch?.(() => {}); } catch (e) {}
+    } else {
+      Promise.resolve(document.exitFullscreen?.()).catch(() => {});
+    }
+  });
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      const l = document.getElementById('loading');
+      if (l) { l.style.opacity = '0'; setTimeout(() => l.remove(), 400); }
+    }, 600);
+  });
+</script>
+</body>
+</html>
